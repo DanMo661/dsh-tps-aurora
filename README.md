@@ -9,6 +9,8 @@
 
 *封面里的两条状态条分别截自运行中的 DSH：334 tok/s 的极光档与 269 tok/s 的紫档。`screenshots.json` 指向三张图，dsh-market 的详情轮播会读取它们。*
 
+仓库：<https://github.com/DanMo661/dsh-tps-aurora> · 版本 0.1.0
+
 ## 它做了什么
 
 - 通过公开的 `conversation.composer.dock` slot 替换原生 `activity` / `usage` 两格（同 id、同 order，显式 `priority: -1` 压过原生的 0），不改聊天正文，也不靠 DOM 选择器硬改文字。
