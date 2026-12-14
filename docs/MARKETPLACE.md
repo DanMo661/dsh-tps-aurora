@@ -12,7 +12,7 @@
 
 ## 还差什么
 
-awesome-dsh-plugin 的投稿 CI 要求仓库**创建满 1 天**；不要用提交空 commit 或改时间的方式绕过。仓库创建时间见 GitHub API 的 `created_at`，满 24 小时后：
+awesome-dsh-plugin 的投稿 CI 要求仓库**创建满 1 天**；不要用提交空 commit 或改时间的方式绕过。GitHub 返回的仓库创建时间是 `2026-12-14T14:20:00Z`，最早可提 PR 的时间是 `2026-12-15T14:20:00Z`（北京时间 12-15 22:20，东京时间 23:20）。满 24 小时后：
 
 1. fork `awesome-dsh-plugin/awesome-dsh-plugin`。
 2. 在 `data/plugins/DanMo661__dsh-tps-aurora.yml` 放上本仓库 `marketplace/DanMo661__dsh-tps-aurora.yml` 的内容（只加这一个文件，不改生成的 README）。
