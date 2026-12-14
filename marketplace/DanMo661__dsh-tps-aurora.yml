@@ -1,0 +1,7 @@
+url: https://github.com/DanMo661/dsh-tps-aurora
+name: DanMo661/dsh-tps-aurora
+category: ui
+description:
+  en: 'Aurora TPS colors the DeepSeek Harness composer stats with tiered tok/s and cache-hit pills, a rolling throughput window, estimated session cost, and a flowing aurora effect above 300 tok/s.'
+  zh: '极光 TPS：给 DeepSeek Harness 输入框下方的状态条上色，提供色阶 TPS、缓存命中、本会话估算花费、近 20 个采样的滚动速度，以及超过 300 tok/s 的流动极光特效。'
+icon: https://raw.githubusercontent.com/DanMo661/dsh-tps-aurora/main/assets/icon-180.png

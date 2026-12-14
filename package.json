@@ -4,7 +4,16 @@
   "private": true,
   "description": "Aurora TPS HUD for DeepSeek Harness: colour-coded tok/s and cache-hit pills, session cost, and an aurora effect above 300 tok/s.",
   "license": "MIT",
+  "author": "DanMo661",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DanMo661/dsh-tps-aurora.git"
+  },
+  "homepage": "https://github.com/DanMo661/dsh-tps-aurora#readme",
+  "bugs": {
+    "url": "https://github.com/DanMo661/dsh-tps-aurora/issues"
+  },
   "keywords": [
     "deepseek",
     "deepseek-harness",
@@ -27,6 +36,8 @@
     "cordis.patch.yml",
     "locale/*.json",
     "docs",
+    "assets",
+    "screenshots.json",
     "icon.svg",
     "README.md",
     "LICENSE"

@@ -11,13 +11,17 @@ window.__ModuleLoader__.load({
     const React = require('react')
     const h = React.createElement
     const NS = 'tpsAurora'
+    const RECENT_TPS_STEPS = 20
 
     const zh = {
       counts: '{turns} 轮 {steps} 步',
+      'counts.tooltip': '会话统计：{turns} 轮、{steps} 步。\n步数含完成、失败和取消的步骤。',
       tokens: '{value} tok',
+      'tokens.tooltip': '本会话 token 总量：{total}\n输入 {input} · 输出 {output} · 其中缓存命中 {cache}',
       'cache.hit': '缓存命中 {percent}%',
       'cache.tooltip': '缓存命中率：{percent}%\n缓存读取 token ÷ 计费输入 token。95% 及以上为绿色，85% 及以上为黄色，其余为红色。',
-      'speed.tooltip': '输出速度：{tps} tok/s（{tier}）\n按本会话全程的解码输出 ÷ 解码用时计算，不含首 token 等待。',
+      'speed.tooltip': '近期输出速度：{tps} tok/s（{tier}）\n最近 {steps} 个已完成步骤的解码输出 token ÷ 解码用时；不含首 token 等待。\n全程平均：{average} tok/s',
+      'speed.tooltip.session': '全程平均输出速度：{tps} tok/s（{tier}）\n解码输出 token ÷ 解码用时；不含首 token 等待。',
       'tier.red': '低速',
       'tier.amber': '平稳',
       'tier.green': '流畅',
@@ -38,10 +42,13 @@ window.__ModuleLoader__.load({
 
     const en = {
       counts: '{turns} turns · {steps} steps',
+      'counts.tooltip': 'Session totals: {turns} turns · {steps} steps.\nSteps include completed, failed, and cancelled steps.',
       tokens: '{value} tok',
+      'tokens.tooltip': 'Session token total: {total}\nInput {input} · output {output} · cache hits {cache}',
       'cache.hit': 'Cache hit {percent}%',
       'cache.tooltip': 'Cache hit rate: {percent}%\nCache reads ÷ billed input tokens. Green at 95%+, yellow at 85%+, red below.',
-      'speed.tooltip': 'Output speed: {tps} tok/s ({tier})\nWhole-session decode tokens ÷ decode time; excludes time to first token.',
+      'speed.tooltip': 'Recent output speed: {tps} tok/s ({tier})\nToken-weighted across the last {steps} completed steps: decode tokens ÷ decode time (excludes time to first token).\nWhole-session average: {average} tok/s',
+      'speed.tooltip.session': 'Whole-session average output speed: {tps} tok/s ({tier})\nDecode tokens ÷ decode time; excludes time to first token.',
       'tier.red': 'slow',
       'tier.amber': 'steady',
       'tier.green': 'quick',
@@ -98,8 +105,60 @@ body[data-ds-dark-theme] .tpsa-root {
   flex: none;
   opacity: .78;
 }
-.tpsa-counts {
-  font-weight: 400;
+.tpsa-soft {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  height: 20px;
+  padding: 0 8px 0 6px;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--dsw-alias-label-primary, #111) 4%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-label-primary, #111) 10%, transparent);
+  color: var(--dsw-alias-label-secondary, #555);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 180ms ease, box-shadow 180ms ease, color 180ms ease;
+}
+.tpsa-soft .tpsa-icon {
+  width: 13px;
+  height: 13px;
+  opacity: .58;
+}
+/* The native ContextMeter is a direct sibling in the same dock, not a slot.
+   Restyle its stable button shape so it belongs to the pill family without
+   replacing its click-to-breakdown behaviour. */
+[data-composer-dock] button[aria-haspopup="dialog"] {
+  box-sizing: border-box;
+  gap: 5px;
+  height: 20px;
+  padding: 0 8px 0 6px;
+  border: 0;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--dsw-alias-label-primary, #111) 4%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-label-primary, #111) 10%, transparent);
+  color: var(--dsw-alias-label-secondary, #555);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+  transition: background-color 180ms ease, box-shadow 180ms ease, color 180ms ease;
+}
+[data-composer-dock] button[aria-haspopup="dialog"]:hover {
+  background-color: color-mix(in srgb, var(--dsw-alias-brand-primary, #3964fe) 8%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-brand-primary, #3964fe) 24%, transparent);
+  color: var(--dsw-alias-label-primary, #111);
+}
+[data-composer-dock] button[aria-haspopup="dialog"][aria-expanded="true"] {
+  background-color: color-mix(in srgb, var(--dsw-alias-brand-primary, #3964fe) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-brand-primary, #3964fe) 30%, transparent);
+  color: var(--dsw-alias-label-primary, #111);
+}
+[data-composer-dock] button[aria-haspopup="dialog"] svg circle:first-of-type {
+  stroke: color-mix(in srgb, var(--dsw-alias-brand-primary, #3964fe) 22%, transparent);
+}
+[data-composer-dock] button[aria-haspopup="dialog"] svg circle:last-of-type {
+  stroke: var(--dsw-alias-brand-primary, #3964fe);
 }
 .tpsa-chip {
   display: inline-flex;
@@ -210,7 +269,9 @@ body[data-ds-dark-theme] .tpsa-root {
 .tpsa-speed[data-tier="ultra"] {
   background-color: transparent;
   background-image: linear-gradient(105deg, #43238f 0%, #1e4ed8 26%, #0e7490 50%, #5b21b6 76%, #43238f 100%);
-  background-size: 240% 100%;
+  /* A 200% image tiles exactly after a 200% background-position shift;
+     identical end stops make that wrap invisible. */
+  background-size: 200% 100%;
   color: #fff;
   box-shadow: 0 0 0 1px rgba(165, 180, 252, .55), 0 5px 18px -6px rgba(59, 130, 246, .9), inset 0 1px 0 rgba(255, 255, 255, .28);
   animation: tpsa-aurora 4.2s linear infinite;
@@ -261,7 +322,7 @@ body[data-ds-dark-theme] .tpsa-root {
 }
 @keyframes tpsa-aurora {
   from { background-position: 0% 50%; }
-  to { background-position: 240% 50%; }
+  to { background-position: 200% 50%; }
 }
 @keyframes tpsa-spark {
   0%, 100% { opacity: 0; transform: translateY(1px) scale(.55) rotate(0deg); }
@@ -386,6 +447,97 @@ body[data-ds-dark-theme] .tpsa-root {
       return clamped >= 10 ? Math.round(clamped) : Math.round(clamped * 10) / 10
     }
 
+    const emptyRolling = () => ({ lastTokens: null, lastMs: null, lastSteps: null, records: [] })
+    const rollingCache = new Map()
+
+    /**
+     * Observe the durable sessionStats fold and keep deltas for the newest
+     * RECENT_TPS_STEPS completed samples. Unlike the chat window, the projection
+     * is independent of paging and compaction, so a 100+ turn session remains
+     * responsive and a reload can resume from localStorage.
+     */
+    function advanceRollingState(state, stats) {
+      const base = state ?? emptyRolling()
+      if (!stats) return base
+      const tokens = stats.decodeTokens ?? 0
+      const ms = stats.decodeMs ?? 0
+      const steps = stats.steps ?? 0
+      if (base.lastTokens === null || base.lastMs === null || base.lastSteps === null) {
+        return { ...base, lastTokens: tokens, lastMs: ms, lastSteps: steps }
+      }
+      const same = tokens === base.lastTokens && ms === base.lastMs && steps === base.lastSteps
+      if (same) return base
+      if (tokens > base.lastTokens && ms > base.lastMs) {
+        const record = {
+          tokens: tokens - base.lastTokens,
+          ms: ms - base.lastMs,
+          steps: Math.max(1, steps - base.lastSteps),
+        }
+        return {
+          lastTokens: tokens,
+          lastMs: ms,
+          lastSteps: steps,
+          records: [...base.records, record].slice(-RECENT_TPS_STEPS),
+        }
+      }
+      // A step without decode data (or a reset) advances the baseline without
+      // inventing a sample.
+      return { ...base, lastTokens: tokens, lastMs: ms, lastSteps: steps }
+    }
+
+    function rollingFromState(state) {
+      const records = state?.records ?? []
+      if (records.length === 0) return null
+      let tokens = 0
+      let ms = 0
+      let steps = 0
+      for (const record of records) {
+        tokens += record.tokens
+        ms += record.ms
+        steps += record.steps
+      }
+      if (!(ms > 0)) return null
+      return { tps: tokens / (ms / 1000), steps, tokens, ms }
+    }
+
+    function rollingKey(sessionId) {
+      return `dsh-tps-aurora:rolling:v1:${sessionId}`
+    }
+
+    function loadRolling(sessionId) {
+      const cached = rollingCache.get(sessionId)
+      if (cached) return cached
+      let state = emptyRolling()
+      try {
+        const raw = window.localStorage.getItem(rollingKey(sessionId))
+        if (raw) {
+          const saved = JSON.parse(raw)
+          if (
+            saved && Array.isArray(saved.records)
+            && saved.records.every(record =>
+              record && Number.isFinite(record.tokens) && record.tokens >= 0
+              && Number.isFinite(record.ms) && record.ms >= 0
+              && Number.isFinite(record.steps) && record.steps >= 0)
+          ) state = { ...emptyRolling(), ...saved }
+        }
+      } catch {}
+      rollingCache.set(sessionId, state)
+      return state
+    }
+
+    function observeRolling(sessionId, stats) {
+      if (!sessionId) return emptyRolling()
+      const previous = loadRolling(sessionId)
+      const next = advanceRollingState(previous, stats)
+      if (next !== previous) {
+        rollingCache.set(sessionId, next)
+        try {
+          window.localStorage.setItem(rollingKey(sessionId), JSON.stringify(next))
+        } catch {}
+      }
+      return next
+    }
+
     function formatPercent(value) {
       const rounded = Math.round(value * 10) / 10
       return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1)
@@ -481,7 +633,9 @@ body[data-ds-dark-theme] .tpsa-root {
       const usage = useProjection('tokenUsage')
       const selection = useProjection('modelSelection')
 
-      const tps = stats && stats.decodeMs > 0 ? stats.decodeTokens / (stats.decodeMs / 1000) : null
+      const recent = rollingFromState(observeRolling(props.sessionId, stats))
+      const sessionTps = stats && stats.decodeMs > 0 ? stats.decodeTokens / (stats.decodeMs / 1000) : null
+      const tps = recent ? recent.tps : sessionTps
       const tpsNumber = tps === null ? null : formatTpsNumber(tps)
       const tier = tpsNumber === null ? null : tpsTier(tpsNumber)
       const ultra = tier === 'ultra'
@@ -496,7 +650,15 @@ body[data-ds-dark-theme] .tpsa-root {
       if (!stats || stats.steps === 0) return null
 
       const countsText = t('counts', { turns: stats.turns, steps: stats.steps })
-      const speedTitle = tpsNumber === null ? undefined : t('speed.tooltip', { tps: tpsNumber, tier: t(`tier.${tier}`) })
+      const countsTitle = t('counts.tooltip', { turns: stats.turns, steps: stats.steps })
+      const speedTitle = tpsNumber === null ? undefined : recent
+        ? t('speed.tooltip', {
+            tps: tpsNumber,
+            tier: t(`tier.${tier}`),
+            steps: recent.steps,
+            average: sessionTps === null ? '—' : formatTpsNumber(sessionTps),
+          })
+        : t('speed.tooltip.session', { tps: tpsNumber, tier: t(`tier.${tier}`) })
 
       let costChip = null
       if (usage) {
@@ -534,8 +696,12 @@ body[data-ds-dark-theme] .tpsa-root {
       return h(
         'span',
         { className: 'tpsa-root', 'data-dsh-tps-aurora': 'activity' },
-        h(GaugeIcon),
-        h('span', { className: 'tpsa-counts' }, countsText),
+        h(
+          'span',
+          { className: 'tpsa-soft tpsa-counts', title: countsTitle },
+          h(GaugeIcon),
+          h('span', null, countsText),
+        ),
         tpsNumber !== null
           ? h(
               'span',
@@ -579,12 +745,22 @@ body[data-ds-dark-theme] .tpsa-root {
       const tier = percent === null ? null : cacheTier(percent)
       const cacheTitle = percent === null ? undefined : t('cache.tooltip', { percent: percentText })
       const tokenText = t('tokens', { value: formatCompact(total) })
+      const tokensTitle = t('tokens.tooltip', {
+        total: tokenText,
+        input: formatCompact(billed),
+        output: formatCompact(usage.outputTokens ?? 0),
+        cache: formatCompact(usage.cacheReadTokens ?? 0),
+      })
 
       return h(
         'span',
         { className: 'tpsa-root', 'data-dsh-tps-aurora': 'usage' },
-        h(DatabaseIcon),
-        h('span', { className: 'tpsa-counts' }, tokenText),
+        h(
+          'span',
+          { className: 'tpsa-soft tpsa-total', title: tokensTitle },
+          h(DatabaseIcon),
+          h('span', null, tokenText),
+        ),
         percent === null
           ? null
           : h(
@@ -635,6 +811,8 @@ body[data-ds-dark-theme] .tpsa-root {
         cacheTier,
         cacheHitPercent,
         formatTpsNumber,
+        advanceRollingState,
+        rollingFromState,
         formatCompact,
         formatCny,
         priceFor,

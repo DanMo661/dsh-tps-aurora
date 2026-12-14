@@ -2,17 +2,21 @@
 
 给 DeepSeek Harness 输入框下方的状态条换一套「仪表」：
 带色阶的 TPS、带色阶的缓存命中率，以及一枚贴着 TPS 的本会话花费徽章。
+轮次/步骤、总 token、上下文占用也统一成同一套圆角胶囊。
 超过 300 tok/s 时，TPS 徽章会变成流动的极光并冒出星屑。
 
-![输入框下方的极光 TPS 状态条实拍](docs/preview.png)
+![极光 TPS 实机效果](assets/screenshot-1.png)
+
+*封面里的两条状态条分别截自运行中的 DSH：334 tok/s 的极光档与 269 tok/s 的紫档。`screenshots.json` 指向三张图，dsh-market 的详情轮播会读取它们。*
 
 ## 它做了什么
 
 - 通过公开的 `conversation.composer.dock` slot 替换原生 `activity` / `usage` 两格（同 id、同 order，显式 `priority: -1` 压过原生的 0），不改聊天正文，也不靠 DOM 选择器硬改文字。
-- TPS 仍取 `sessionStats` 投影的**全会话**口径：`decodeTokens ÷ (decodeMs / 1000)`，不是当前窗口或最近几轮。
+- TPS 是**最近 20 个已完成采样**的 token 加权解码速率：`decodeTokens ÷ (decodeMs / 1000)`，所以 100 轮以后也不会被旧历史拖住；悬浮提示里同时给出 `sessionStats` 的全会话平均，首次安装/清空缓存还没有采样时先回退全程。
 - 缓存命中取 `tokenUsage` 投影：`cacheReadTokens ÷ (uncachedInputTokens + cacheReadTokens + cacheWriteTokens)`。
 - 本会话花费取 `tokenUsage` 与最近一次请求的 `modelSelection.lastUsed`，按模型单价估算；金额前带 `≈`，悬浮可看所用单价与计费口径。
-- 中文和英文文案都走客户端 locale 服务；明暗主题各有一套对比度调好的颜色。
+- 轮次/步骤与总 token 是中性软胶囊（hover 有统计说明）；原生上下文占用控制保留点击展开明细，只换上同款胶囊外壳和品牌蓝进度环。
+- 中文和英文文案都走客户端 locale 服务；明暗主题各有一套颜色变量。极光渐变在 200% 背景宽度上走完整的一周，首尾色标相同，循环处不重播。
 
 ## 色阶
 
@@ -35,6 +39,12 @@ TPS 按显示出来的数字（四舍五入到整数）从高到低判档：
 | ≥ 85% 且 < 95% | 黄色 |
 | < 85% | 红色 |
 
+## TPS 的窗口
+
+TPS 的近期窗口不读被分页或上下文压缩裁掉的 Chat 节点。它盯住 `sessionStats` 的累计 `decodeTokens` / `decodeMs`：每次这两个数增加，就把增量记成一条 `{tokens, ms, steps}` 采样，只保留最新 20 条，再把它们分别求和相除。它不是最近 20 轮的平均值，也不是整会话平均。
+
+这样一条 100 轮的会话里，新产出的几步仍然会明显改变读数；悬浮的 `全程平均` 才是从会话开头累计的值。采样存在 per-session 的 `localStorage` 里，刷新页面后可接着用；首次安装、清空缓存或刚把插件装进一个老会话时，在第一条新采样出现前显示的是全程平均。
+
 ## 花费口径（估算）
 
 - DeepSeek 模型：按 [DeepSeek 官方定价页](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) 的人民币价（元 / 百万 token）计。空闲/高峰按 UTC 周一至周五的官方时段判断，高峰价翻倍；**未处理中国法定节假日**。
@@ -49,13 +59,15 @@ TPS 按显示出来的数字（四舍五入到整数）从高到低判档：
 
 依赖只在 DSH 0.3.0-rc.2 桌面端验证过。它是一个纯客户端 bundle：Host 半边的 `index.js` 只有空 `apply`，配置入口不需要额外依赖。
 
+上架材料（`screenshots.json`、180px 商店图标、awesome-dsh-plugin 条目）已备好；目录要求仓库创建满 24 小时后才能提 PR，进度见 [`docs/MARKETPLACE.md`](docs/MARKETPLACE.md)。
+
 ## 验证
 
 ```powershell
 node tests/logic.test.mjs
 ```
 
-覆盖色阶边界（69/70、119/120、179/180、249/250、300→>300）、缓存命中阈值、别名归一、花费计算和峰谷判断。
+覆盖色阶边界（69/70、119/120、179/180、249/250、300→>300）、缓存命中阈值、最近 20 步 TPS 窗口、别名归一、花费计算和峰谷判断。
 
 ## 已知限制
 

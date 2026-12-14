@@ -65,4 +65,29 @@ assert.equal(logic.isDeepSeekPeak(new Date('2026-12-15T02:00:00Z')), true)
 assert.equal(logic.isDeepSeekPeak(new Date('2026-12-15T04:00:00Z')), false)
 assert.equal(logic.isDeepSeekPeak(new Date('2026-12-19T02:00:00Z')), false)
 
+// Rolling TPS: derive per-step deltas from the durable sessionStats fold,
+// ignore unchanged observations, and retain only the newest 20 samples.
+let rolling = logic.advanceRollingState(undefined, { decodeTokens: 5000, decodeMs: 50000, steps: 100 })
+assert.equal(logic.rollingFromState(rolling), null)
+for (let index = 1; index <= 25; index += 1) {
+  rolling = logic.advanceRollingState(rolling, {
+    decodeTokens: 5000 + index * 250,
+    decodeMs: 50000 + index * 1000,
+    steps: 100 + index,
+  })
+}
+assert.equal(rolling.records.length, 20)
+assert.equal(rolling.records[0].tokens, 250)
+assert.equal(rolling.records[0].ms, 1000)
+const recent = logic.rollingFromState(rolling)
+assert.equal(recent.steps, 20)
+assert.equal(recent.tokens, 5000)
+assert.equal(recent.ms, 20000)
+assert.equal(recent.tps, 250)
+assert.equal(logic.advanceRollingState(rolling, { decodeTokens: 11250, decodeMs: 75000, steps: 125 }), rolling)
+const afterUnusedStep = logic.advanceRollingState(rolling, { decodeTokens: 11250, decodeMs: 75000, steps: 126 })
+assert.equal(afterUnusedStep.records.length, 20)
+assert.equal(afterUnusedStep.lastSteps, 126)
+assert.equal(logic.rollingFromState(null), null)
+
 console.log('dsh-tps-aurora logic: all checks passed')
