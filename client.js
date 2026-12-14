@@ -12,8 +12,8 @@ window.__ModuleLoader__.load({
     const h = React.createElement
     const NS = 'tpsAurora'
     const RECENT_TPS_STEPS = 20
-    const CONTEXT_WARN_PERCENT = 70
-    const CONTEXT_DANGER_PERCENT = 90
+    const CONTEXT_WARN_PERCENT = 50
+    const CONTEXT_DANGER_PERCENT = 70
     let chatSettingsForm = null
 
     function getPerformanceUsageSnapshot() {
@@ -35,7 +35,7 @@ window.__ModuleLoader__.load({
       'tokens.tooltip': '本会话 token 总量：{total}\n输入 {input} · 输出 {output} · 其中缓存命中 {cache}',
       'cache.hit': '缓存命中 {percent}%',
       'cache.tooltip': '缓存命中率：{percent}%\n缓存读取 token ÷ 计费输入 token。95% 及以上为绿色，85% 及以上为黄色，其余为红色。',
-      'speed.tooltip': '近期输出速度：{tps} tok/s（{tier}）\n最近 {steps} 个已完成步骤的解码输出 token ÷ 解码用时；不含首 token 等待。\n全程平均：{average} tok/s',
+      'speed.tooltip': '近期输出速度：{tps} tok/s（{tier}）\n最近 {samples} 次采样累计 {steps} 个已完成步骤：解码输出 token ÷ 解码用时；不含首 token 等待。\n全程平均：{average} tok/s',
       'speed.tooltip.session': '全程平均输出速度：{tps} tok/s（{tier}）\n解码输出 token ÷ 解码用时；不含首 token 等待。',
       'tier.red': '低速',
       'tier.amber': '平稳',
@@ -62,7 +62,7 @@ window.__ModuleLoader__.load({
       'tokens.tooltip': 'Session token total: {total}\nInput {input} · output {output} · cache hits {cache}',
       'cache.hit': 'Cache hit {percent}%',
       'cache.tooltip': 'Cache hit rate: {percent}%\nCache reads ÷ billed input tokens. Green at 95%+, yellow at 85%+, red below.',
-      'speed.tooltip': 'Recent output speed: {tps} tok/s ({tier})\nToken-weighted across the last {steps} completed steps: decode tokens ÷ decode time (excludes time to first token).\nWhole-session average: {average} tok/s',
+      'speed.tooltip': 'Recent output speed: {tps} tok/s ({tier})\nToken-weighted across {samples} recent samples covering {steps} completed steps: decode tokens ÷ decode time (excludes time to first token).\nWhole-session average: {average} tok/s',
       'speed.tooltip.session': 'Whole-session average output speed: {tps} tok/s ({tier})\nDecode tokens ÷ decode time; excludes time to first token.',
       'tier.red': 'slow',
       'tier.amber': 'steady',
@@ -484,7 +484,7 @@ body[data-ds-dark-theme] [data-composer-dock]:has([data-dsh-tps-aurora="activity
     function contextTier(percent) {
       if (percent === null || percent === undefined) return null
       if (percent >= CONTEXT_DANGER_PERCENT) return 'red'
-      if (percent >= CONTEXT_WARN_PERCENT) return 'amber'
+      if (percent > CONTEXT_WARN_PERCENT) return 'amber'
       return 'green'
     }
 
@@ -553,7 +553,7 @@ body[data-ds-dark-theme] [data-composer-dock]:has([data-dsh-tps-aurora="activity
         steps += record.steps
       }
       if (!(ms > 0)) return null
-      return { tps: tokens / (ms / 1000), steps, tokens, ms }
+      return { tps: tokens / (ms / 1000), steps, samples: records.length, tokens, ms }
     }
 
     function rollingKey(sessionId) {
@@ -716,6 +716,7 @@ body[data-ds-dark-theme] [data-composer-dock]:has([data-dsh-tps-aurora="activity
             tps: tpsNumber,
             tier: t(`tier.${tier}`),
             steps: recent.steps,
+            samples: recent.samples,
             average: sessionTps === null ? '—' : formatTpsNumber(sessionTps),
           })
         : t('speed.tooltip.session', { tps: tpsNumber, tier: t(`tier.${tier}`) })
@@ -800,7 +801,6 @@ body[data-ds-dark-theme] [data-composer-dock]:has([data-dsh-tps-aurora="activity
     function UsageHud(props) {
       const useProjection = props.useProjection
       const t = props.t
-      const compact = usePerformanceUsageMode() === 'compact'
       const usage = useProjection('tokenUsage')
       if (!usage) return null
 
@@ -825,16 +825,13 @@ body[data-ds-dark-theme] [data-composer-dock]:has([data-dsh-tps-aurora="activity
         {
           className: 'tpsa-root',
           'data-dsh-tps-aurora': 'usage',
-          'data-performance-usage': compact ? 'compact' : 'detailed',
         },
-        compact
-          ? null
-          : h(
-              'span',
-              { className: 'tpsa-soft tpsa-total', title: tokensTitle },
-              h(DatabaseIcon),
-              h('span', null, tokenText),
-            ),
+        h(
+          'span',
+          { className: 'tpsa-soft tpsa-total', title: tokensTitle },
+          h(DatabaseIcon),
+          h('span', null, tokenText),
+        ),
         percent === null
           ? null
           : h(

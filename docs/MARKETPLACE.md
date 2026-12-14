@@ -6,7 +6,7 @@
 
 - GitHub 仓库：`https://github.com/DanMo661/dsh-tps-aurora`，公开，根 `package.json` 同时声明 `dsh.bundle.patch` 与 `dsh.client`，可直接走 GitHub 源安装。
 - 商店图标：`assets/icon-180.png`（180×180 PNG，来自仓库的 `icon.svg`）。
-- 商店截图：`screenshots.json` 指向 `assets/screenshot-1.png`（1600×900 实机拼图）、`assets/screenshot-2.png`（334 tok/s 极光档实拍）、`assets/screenshot-3.png`（269 tok/s 紫档实拍）、`assets/screenshot-4.png`（compact + 上下文绿色档实拍）。四张都只用真实运行截图素材。
+- 商店截图：`screenshots.json` 指向 `assets/screenshot-1.png`（1600×900 实机拼图）、`assets/screenshot-2.png`（334 tok/s 极光档实拍）、`assets/screenshot-3.png`（269 tok/s 紫档实拍）、`assets/screenshot-4.png`（compact + 上下文黄色档实拍，保留总 token）。四张都只用真实运行截图素材。
 - 目录投稿条目：`marketplace/DanMo661__dsh-tps-aurora.yml`，与 awesome-dsh-plugin 要求的 `data/plugins/<owner>__<repo>.yml` 内容一致，分类 `ui`。
 - 插件详情页和 README 都有截图、阈值、花费口径与已知限制。
 

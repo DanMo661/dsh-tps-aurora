@@ -7,9 +7,9 @@
 - **TPS**：最近 20 个已完成采样的 token 加权解码速率：`decodeTokens ÷ (decodeMs / 1000)`。采样由 `sessionStats` 累计 `decodeTokens` / `decodeMs` 的增长量折叠而来，不受分页或上下文压缩影响；每条采样带自己的 `steps` 增量，窗口和单个会话绑定。悬浮同时给 `sessionStats` 的全程平均。按显示出来的四舍五入整数判档：<70 红，≥70 黄，≥120 绿，≥180 蓝，≥250 紫，>300 极光。
 - **极光**：>300 tok/s 时出现流动渐变、柔光、三颗星屑；从非极光档跨入时加一圈扩散光环。背景图宽 200%，位置从 0% 走到 200% 正好回到同色首尾，循环无缝。系统开启「减少动态效果」时关闭动画。
 - **缓存命中**：`cacheReadTokens ÷ (uncachedInputTokens + cacheReadTokens + cacheWriteTokens)`，按一位小数的显示值判档：≥95% 绿，≥85% 黄，其余红。
-- **轮次/步骤、总 token**：中性软胶囊；hover 可看轮次/步骤统计口径、输入/输出/缓存命中的 token 明细。compact 模式下收起这两枚。
-- **上下文占用**：仍是原生 ContextMeter 的按钮，点击展开原生气泡；样式换成同款胶囊，按占用率上色：<70% 绿，70–89% 黄，≥90% 红（红档轻脉冲）。compact 下保留。
-- **compact / detailed**：读取 `ui-chat` 的 `performanceUsage` 配置并订阅变更。detailed 全套显示；compact 只收起轮次/步数和总 token，保留 TPS、本会话花费、缓存命中与上下文。
+- **轮次/步骤、总 token**：中性软胶囊；hover 可看轮次/步骤统计口径、输入/输出/缓存命中的 token 明细。compact 模式只收起轮次/步数，总 token 保留。
+- **上下文占用**：仍是原生 ContextMeter 的按钮，点击展开原生气泡；样式换成同款胶囊，按占用率上色：≤50% 绿，>50% 且 <70% 黄，≥70% 红（红档轻脉冲）。compact 下保留。
+- **compact / detailed**：读取 `ui-chat` 的 `performanceUsage` 配置并订阅变更。detailed 全套显示；compact 收起轮次/步数，保留 TPS、本会话花费、总 token、缓存命中与上下文。
 - **本会话花费**：`tokenUsage` 的四个桶按模型单价估算。取 `modelSelection.lastUsed`（尚无请求时回退 `next`）。
   - DeepSeek 用官方人民币价目（元/百万 token）：`deepseek-flash` 空闲 1 / 0.02 / 4，`deepseek-v4-pro` 空闲 4.5 / 0.15 / 13.5（未命中输入 / 缓存命中 / 输出）。官方 UTC 周一至周五 01–04、06–10 时段翻倍（未处理中国法定节假日）。
   - 其他内置模型用 models.dev 美元价 × 7.2 折算；未列出的模型显示 `≈ —`。

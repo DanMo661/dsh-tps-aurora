@@ -41,16 +41,16 @@ TPS 按显示出来的数字（四舍五入到整数）从高到低判档：
 | ≥ 85% 且 < 95% | 黄色 |
 | < 85% | 红色 |
 
-上下文占用沿用原生 ContextMeter 的口径（`projectedTokens ?? pressureTokens` ÷ `contextWindow`，四舍五入百分比）：<70% 绿，70–89% 黄，≥90% 红；红色档的胶囊外圈会轻轻脉冲提醒。阈值在 `client.js` 顶部的 `CONTEXT_WARN_PERCENT` / `CONTEXT_DANGER_PERCENT`。
+上下文占用沿用原生 ContextMeter 的口径（`projectedTokens ?? pressureTokens` ÷ `contextWindow`，四舍五入百分比）：≤50% 绿，>50% 且 <70% 黄，≥70% 红；红色档的胶囊外圈会轻轻脉冲提醒。阈值在 `client.js` 顶部的 `CONTEXT_WARN_PERCENT` / `CONTEXT_DANGER_PERCENT`。
 
 ## 简洁 / 详细
 
 跟随原生 `ui-chat.performanceUsage` 设置，并实时响应切换：
 
 - **detailed**：轮次/步数 + TPS + 本会话花费 + 总 token + 缓存命中 + 上下文，全套显示。
-- **compact**：收起轮次/步数与总 token 这两枚信息量较大的中性胶囊；保留 TPS、本会话花费、缓存命中与上下文。我的取舍是：compact 里留下即时有行动价值的读数，计数类放回 detailed。
+- **compact**：收起轮次/步数；保留 TPS、本会话花费、总 token、缓存命中与上下文。总 token 留存——它和花费、缓存一起把这一会话的成本/收益讲完整，不算噪声。
 
-![compact 实拍：253 tok/s · 本会话 ≈¥6.18 · 缓存命中 99.4% · 上下文 66%](assets/screenshot-4.png)
+![compact 实拍：268 tok/s · 本会话 ≈¥2.58 · 76.4M tok · 缓存命中 99.5% · 上下文 51%（黄）](assets/screenshot-4.png)
 
 ## TPS 的窗口
 
@@ -80,7 +80,7 @@ TPS 的近期窗口不读被分页或上下文压缩裁掉的 Chat 节点。它�
 node tests/logic.test.mjs
 ```
 
-覆盖 TPS 色阶边界（69/70、119/120、179/180、249/250、300→>300）、缓存命中阈值、上下文 70/90 阈值、最近 20 个采样的 TPS 窗口、别名归一、花费计算和峰谷判断。
+覆盖 TPS 色阶边界（69/70、119/120、179/180、249/250、300→>300）、缓存命中阈值、上下文 50/70 阈值、最近 20 个采样的 TPS 窗口、别名归一、花费计算和峰谷判断。
 
 ## 已知限制
 
