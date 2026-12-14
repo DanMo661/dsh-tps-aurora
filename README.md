@@ -7,7 +7,7 @@
 
 ![极光 TPS 实机效果](assets/screenshot-1.png)
 
-*封面里的两条状态条分别截自运行中的 DSH：334 tok/s 的极光档与 269 tok/s 的紫档。`screenshots.json` 指向三张图，dsh-market 的详情轮播会读取它们。*
+*封面里的两条状态条分别截自运行中的 DSH：334 tok/s 的极光档与 269 tok/s 的紫档。`screenshots.json` 指向四张图，dsh-market 的详情轮播会读取它们。*
 
 仓库：<https://github.com/DanMo661/dsh-tps-aurora> · 版本 0.1.0
 
@@ -17,7 +17,7 @@
 - TPS 是**最近 20 个已完成采样**的 token 加权解码速率：`decodeTokens ÷ (decodeMs / 1000)`，所以 100 轮以后也不会被旧历史拖住；悬浮提示里同时给出 `sessionStats` 的全会话平均，首次安装/清空缓存还没有采样时先回退全程。
 - 缓存命中取 `tokenUsage` 投影：`cacheReadTokens ÷ (uncachedInputTokens + cacheReadTokens + cacheWriteTokens)`。
 - 本会话花费取 `tokenUsage` 与最近一次请求的 `modelSelection.lastUsed`，按模型单价估算；金额前带 `≈`，悬浮可看所用单价与计费口径。
-- 轮次/步骤与总 token 是中性软胶囊（hover 有统计说明）；原生上下文占用控制保留点击展开明细，只换上同款胶囊外壳和品牌蓝进度环。
+- 轮次/步骤与总 token 是中性软胶囊（hover 有统计说明）；原生上下文占用控制保留点击展开明细，套上同款胶囊外壳并按占用率上色。
 - 中文和英文文案都走客户端 locale 服务；明暗主题各有一套颜色变量。极光渐变在 200% 背景宽度上走完整的一周，首尾色标相同，循环处不重播。
 
 ## 色阶
@@ -40,6 +40,17 @@ TPS 按显示出来的数字（四舍五入到整数）从高到低判档：
 | ≥ 95% | 绿色 |
 | ≥ 85% 且 < 95% | 黄色 |
 | < 85% | 红色 |
+
+上下文占用沿用原生 ContextMeter 的口径（`projectedTokens ?? pressureTokens` ÷ `contextWindow`，四舍五入百分比）：<70% 绿，70–89% 黄，≥90% 红；红色档的胶囊外圈会轻轻脉冲提醒。阈值在 `client.js` 顶部的 `CONTEXT_WARN_PERCENT` / `CONTEXT_DANGER_PERCENT`。
+
+## 简洁 / 详细
+
+跟随原生 `ui-chat.performanceUsage` 设置，并实时响应切换：
+
+- **detailed**：轮次/步数 + TPS + 本会话花费 + 总 token + 缓存命中 + 上下文，全套显示。
+- **compact**：收起轮次/步数与总 token 这两枚信息量较大的中性胶囊；保留 TPS、本会话花费、缓存命中与上下文。我的取舍是：compact 里留下即时有行动价值的读数，计数类放回 detailed。
+
+![compact 实拍：253 tok/s · 本会话 ≈¥6.18 · 缓存命中 99.4% · 上下文 66%](assets/screenshot-4.png)
 
 ## TPS 的窗口
 
@@ -69,10 +80,9 @@ TPS 的近期窗口不读被分页或上下文压缩裁掉的 Chat 节点。它�
 node tests/logic.test.mjs
 ```
 
-覆盖色阶边界（69/70、119/120、179/180、249/250、300→>300）、缓存命中阈值、最近 20 个采样的 TPS 窗口、别名归一、花费计算和峰谷判断。
+覆盖 TPS 色阶边界（69/70、119/120、179/180、249/250、300→>300）、缓存命中阈值、上下文 70/90 阈值、最近 20 个采样的 TPS 窗口、别名归一、花费计算和峰谷判断。
 
 ## 已知限制
 
 - 第一版不保留原生统计胶囊的点击弹窗；信息与口径放在胶囊的悬浮提示里。
-- 不跟随 `ui-chat.performanceUsage` 的 compact 模式，始终显示详细读数。
 - 没有给未知模型抓取实时价格；价目表是内置静态数据。

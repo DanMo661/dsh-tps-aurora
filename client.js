@@ -12,6 +12,21 @@ window.__ModuleLoader__.load({
     const h = React.createElement
     const NS = 'tpsAurora'
     const RECENT_TPS_STEPS = 20
+    const CONTEXT_WARN_PERCENT = 70
+    const CONTEXT_DANGER_PERCENT = 90
+    let chatSettingsForm = null
+
+    function getPerformanceUsageSnapshot() {
+      return chatSettingsForm?.getSnapshot().value?.performanceUsage ?? 'detailed'
+    }
+
+    function subscribePerformanceUsage(listener) {
+      return chatSettingsForm ? chatSettingsForm.subscribe(listener) : () => {}
+    }
+
+    function usePerformanceUsageMode() {
+      return React.useSyncExternalStore(subscribePerformanceUsage, getPerformanceUsageSnapshot)
+    }
 
     const zh = {
       counts: '{turns} 轮 {steps} 步',
@@ -127,7 +142,8 @@ body[data-ds-dark-theme] .tpsa-root {
 }
 /* The native ContextMeter is a direct sibling in the same dock, not a slot.
    Restyle its stable button shape so it belongs to the pill family without
-   replacing its click-to-breakdown behaviour. */
+   replacing its click-to-breakdown behaviour. The tier comes from our
+   ActivityHud's data-context-tier attribute via :has(). */
 [data-composer-dock] button[aria-haspopup="dialog"] {
   box-sizing: border-box;
   gap: 5px;
@@ -135,9 +151,9 @@ body[data-ds-dark-theme] .tpsa-root {
   padding: 0 8px 0 6px;
   border: 0;
   border-radius: 999px;
-  background-color: color-mix(in srgb, var(--dsw-alias-label-primary, #111) 4%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-label-primary, #111) 10%, transparent);
-  color: var(--dsw-alias-label-secondary, #555);
+  background-color: color-mix(in srgb, var(--tpsa-ctx, var(--dsw-alias-brand-primary, #3964fe)) 8%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tpsa-ctx, var(--dsw-alias-brand-primary, #3964fe)) 24%, transparent);
+  color: var(--tpsa-ctx, var(--dsw-alias-brand-primary, #3964fe));
   font-family: inherit;
   font-size: 12px;
   font-weight: 500;
@@ -145,20 +161,43 @@ body[data-ds-dark-theme] .tpsa-root {
   transition: background-color 180ms ease, box-shadow 180ms ease, color 180ms ease;
 }
 [data-composer-dock] button[aria-haspopup="dialog"]:hover {
-  background-color: color-mix(in srgb, var(--dsw-alias-brand-primary, #3964fe) 8%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-brand-primary, #3964fe) 24%, transparent);
-  color: var(--dsw-alias-label-primary, #111);
+  background-color: color-mix(in srgb, var(--tpsa-ctx, var(--dsw-alias-brand-primary, #3964fe)) 15%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tpsa-ctx, var(--dsw-alias-brand-primary, #3964fe)) 32%, transparent);
+  color: var(--tpsa-ctx, var(--dsw-alias-brand-primary, #3964fe));
 }
 [data-composer-dock] button[aria-haspopup="dialog"][aria-expanded="true"] {
-  background-color: color-mix(in srgb, var(--dsw-alias-brand-primary, #3964fe) 12%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-brand-primary, #3964fe) 30%, transparent);
-  color: var(--dsw-alias-label-primary, #111);
+  background-color: color-mix(in srgb, var(--tpsa-ctx, var(--dsw-alias-brand-primary, #3964fe)) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tpsa-ctx, var(--dsw-alias-brand-primary, #3964fe)) 36%, transparent);
+  color: var(--tpsa-ctx, var(--dsw-alias-brand-primary, #3964fe));
 }
 [data-composer-dock] button[aria-haspopup="dialog"] svg circle:first-of-type {
-  stroke: color-mix(in srgb, var(--dsw-alias-brand-primary, #3964fe) 22%, transparent);
+  stroke: color-mix(in srgb, var(--tpsa-ctx, var(--dsw-alias-brand-primary, #3964fe)) 22%, transparent);
 }
 [data-composer-dock] button[aria-haspopup="dialog"] svg circle:last-of-type {
-  stroke: var(--dsw-alias-brand-primary, #3964fe);
+  stroke: var(--tpsa-ctx, var(--dsw-alias-brand-primary, #3964fe));
+}
+[data-composer-dock]:has([data-dsh-tps-aurora="activity"][data-context-tier="green"]) button[aria-haspopup="dialog"] {
+  --tpsa-ctx: #087f5b;
+}
+[data-composer-dock]:has([data-dsh-tps-aurora="activity"][data-context-tier="amber"]) button[aria-haspopup="dialog"] {
+  --tpsa-ctx: #936000;
+}
+[data-composer-dock]:has([data-dsh-tps-aurora="activity"][data-context-tier="red"]) button[aria-haspopup="dialog"] {
+  --tpsa-ctx: #c92a3a;
+  animation: tpsa-context-alert 2.6s ease-in-out infinite;
+}
+body[data-ds-dark-theme] [data-composer-dock]:has([data-dsh-tps-aurora="activity"][data-context-tier="green"]) button[aria-haspopup="dialog"] {
+  --tpsa-ctx: #5ee6a8;
+}
+body[data-ds-dark-theme] [data-composer-dock]:has([data-dsh-tps-aurora="activity"][data-context-tier="amber"]) button[aria-haspopup="dialog"] {
+  --tpsa-ctx: #ffd166;
+}
+body[data-ds-dark-theme] [data-composer-dock]:has([data-dsh-tps-aurora="activity"][data-context-tier="red"]) button[aria-haspopup="dialog"] {
+  --tpsa-ctx: #ff8b93;
+}
+@keyframes tpsa-context-alert {
+  0%, 100% { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tpsa-ctx) 28%, transparent); }
+  50% { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tpsa-ctx) 46%, transparent), 0 0 0 3px color-mix(in srgb, var(--tpsa-ctx) 16%, transparent); }
 }
 .tpsa-chip {
   display: inline-flex;
@@ -339,6 +378,7 @@ body[data-ds-dark-theme] .tpsa-root {
 @media (prefers-reduced-motion: reduce) {
   .tpsa-speed[data-tier="ultra"] { animation: none; background-position: 35% 50%; }
   .tpsa-spark, .tpsa-burst { display: none; }
+  [data-composer-dock]:has([data-dsh-tps-aurora="activity"][data-context-tier="red"]) button[aria-haspopup="dialog"] { animation: none; }
 }
 `
 
@@ -430,6 +470,22 @@ body[data-ds-dark-theme] .tpsa-root {
       if (percent >= 95) return 'green'
       if (percent >= 85) return 'amber'
       return 'red'
+    }
+
+    /** Same occupancy reading as the shipped ContextMeter (projected, then rounded). */
+    function contextUsagePercent(pressure) {
+      if (!pressure) return null
+      const used = pressure.projectedTokens ?? pressure.pressureTokens
+      const capacity = pressure.contextWindow
+      if (typeof used !== 'number' || typeof capacity !== 'number' || !(capacity > 0)) return null
+      return Math.min(100, Math.round(used / capacity * 100))
+    }
+
+    function contextTier(percent) {
+      if (percent === null || percent === undefined) return null
+      if (percent >= CONTEXT_DANGER_PERCENT) return 'red'
+      if (percent >= CONTEXT_WARN_PERCENT) return 'amber'
+      return 'green'
     }
 
     function tpsTier(value) {
@@ -632,6 +688,8 @@ body[data-ds-dark-theme] .tpsa-root {
       const stats = useProjection('sessionStats')
       const usage = useProjection('tokenUsage')
       const selection = useProjection('modelSelection')
+      const pressure = useProjection('contextPressure')
+      const compact = usePerformanceUsageMode() === 'compact'
 
       const recent = rollingFromState(observeRolling(props.sessionId, stats))
       const sessionTps = stats && stats.decodeMs > 0 ? stats.decodeTokens / (stats.decodeMs / 1000) : null
@@ -649,6 +707,8 @@ body[data-ds-dark-theme] .tpsa-root {
 
       if (!stats || stats.steps === 0) return null
 
+      const contextPercent = contextUsagePercent(pressure)
+      const contextLevel = contextTier(contextPercent)
       const countsText = t('counts', { turns: stats.turns, steps: stats.steps })
       const countsTitle = t('counts.tooltip', { turns: stats.turns, steps: stats.steps })
       const speedTitle = tpsNumber === null ? undefined : recent
@@ -695,13 +755,20 @@ body[data-ds-dark-theme] .tpsa-root {
 
       return h(
         'span',
-        { className: 'tpsa-root', 'data-dsh-tps-aurora': 'activity' },
-        h(
-          'span',
-          { className: 'tpsa-soft tpsa-counts', title: countsTitle },
-          h(GaugeIcon),
-          h('span', null, countsText),
-        ),
+        {
+          className: 'tpsa-root',
+          'data-dsh-tps-aurora': 'activity',
+          'data-context-tier': contextLevel ?? undefined,
+          'data-performance-usage': compact ? 'compact' : 'detailed',
+        },
+        compact
+          ? null
+          : h(
+              'span',
+              { className: 'tpsa-soft tpsa-counts', title: countsTitle },
+              h(GaugeIcon),
+              h('span', null, countsText),
+            ),
         tpsNumber !== null
           ? h(
               'span',
@@ -733,6 +800,7 @@ body[data-ds-dark-theme] .tpsa-root {
     function UsageHud(props) {
       const useProjection = props.useProjection
       const t = props.t
+      const compact = usePerformanceUsageMode() === 'compact'
       const usage = useProjection('tokenUsage')
       if (!usage) return null
 
@@ -754,13 +822,19 @@ body[data-ds-dark-theme] .tpsa-root {
 
       return h(
         'span',
-        { className: 'tpsa-root', 'data-dsh-tps-aurora': 'usage' },
-        h(
-          'span',
-          { className: 'tpsa-soft tpsa-total', title: tokensTitle },
-          h(DatabaseIcon),
-          h('span', null, tokenText),
-        ),
+        {
+          className: 'tpsa-root',
+          'data-dsh-tps-aurora': 'usage',
+          'data-performance-usage': compact ? 'compact' : 'detailed',
+        },
+        compact
+          ? null
+          : h(
+              'span',
+              { className: 'tpsa-soft tpsa-total', title: tokensTitle },
+              h(DatabaseIcon),
+              h('span', null, tokenText),
+            ),
         percent === null
           ? null
           : h(
@@ -778,6 +852,8 @@ body[data-ds-dark-theme] .tpsa-root {
     }
 
     function apply(ctx) {
+      chatSettingsForm = ctx.configForms?.get?.('ui-chat') ?? null
+
       ctx.effect(() => {
         const style = document.createElement('style')
         style.setAttribute('data-dsh-tps-aurora', '')
@@ -804,12 +880,14 @@ body[data-ds-dark-theme] .tpsa-root {
     }
 
     return {
-      inject: ['slots', 'locale'],
+      inject: ['slots', 'locale', 'configForms'],
       apply,
       __logic: {
         tpsTier,
         cacheTier,
         cacheHitPercent,
+        contextUsagePercent,
+        contextTier,
         formatTpsNumber,
         advanceRollingState,
         rollingFromState,

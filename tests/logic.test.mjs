@@ -43,6 +43,16 @@ assert.equal(logic.cacheTier(94.9), 'amber')
 assert.equal(logic.cacheTier(85), 'amber')
 assert.equal(logic.cacheTier(84.9), 'red')
 
+assert.equal(logic.contextUsagePercent(undefined), null)
+assert.equal(logic.contextUsagePercent({ pressureTokens: 500, contextWindow: 1000 }), 50)
+assert.equal(logic.contextUsagePercent({ pressureTokens: 500, projectedTokens: 700, contextWindow: 1000 }), 70)
+assert.equal(logic.contextTier(69), 'green')
+assert.equal(logic.contextTier(70), 'amber')
+assert.equal(logic.contextTier(89), 'amber')
+assert.equal(logic.contextTier(90), 'red')
+assert.equal(logic.contextTier(100), 'red')
+assert.equal(logic.contextTier(null), null)
+
 const usage = {
   uncachedInputTokens: 278566,
   cacheReadTokens: 24727680,
