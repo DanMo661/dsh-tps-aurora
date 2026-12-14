@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "极光 TPS",
+    "description": "为输入框下方的 TPS 与缓存命中上色，加入本会话估算花费，并在超过 300 tok/s 时触发极光特效。",
+    "detail": "docs/DETAIL.md"
+  }
+}

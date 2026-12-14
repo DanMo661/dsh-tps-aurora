@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">
+  <defs>
+    <linearGradient id="tpsa-icon-arc" x1="5.5" y1="27" x2="30.5" y2="27" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#16a36a"/>
+      <stop offset=".5" stop-color="#3978e8"/>
+      <stop offset="1" stop-color="#9461e8"/>
+    </linearGradient>
+  </defs>
+  <path d="M5.5 27a12.5 12.5 0 1 1 25 0" stroke="#cfd5e2" stroke-width="3" stroke-linecap="round"/>
+  <path d="M5.5 27A12.5 12.5 0 0 1 30.5 27" stroke="url(#tpsa-icon-arc)" stroke-width="3" stroke-linecap="round"/>
+  <path d="M18 22.2 24.4 13.2" stroke="#1f2937" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="18" cy="22.5" r="2.3" fill="#1f2937"/>
+  <path d="M29.9 3.5c.4 2.75 1.55 3.9 4.3 4.3-2.75.4-3.9 1.55-4.3 4.3-.4-2.75-1.55-3.9-4.3-4.3 2.75-.4 3.9-1.55 4.3-4.3Z" fill="#e9aa37"/>
+</svg>

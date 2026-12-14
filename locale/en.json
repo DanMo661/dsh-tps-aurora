@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Aurora TPS",
+    "description": "Colour-coded tok/s and cache-hit pills, an estimated session cost, and an aurora effect above 300 tok/s.",
+    "detail": "docs/DETAIL.md"
+  }
+}

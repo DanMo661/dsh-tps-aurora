@@ -1,0 +1,4 @@
+# dsh-tps-aurora bundle patch: inserts the plugin row into the profile roster.
+- insert:
+    - id: dsh-tps-aurora
+      name: dsh-tps-aurora
